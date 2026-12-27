@@ -1,4 +1,20 @@
-const http=require('http'),fs=require('fs'),path=require('path');
-const root=process.cwd();
-const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.glb':'model/gltf-binary','.gltf':'model/gltf+json','.wav':'audio/wav','.ogg':'audio/ogg'};
-http.createServer((req,res)=>{let u=decodeURIComponent(req.url.split('?')[0]);if(u==='/' )u='/index.html';const p=path.normalize(path.join(root,u));if(!p.startsWith(root)){res.writeHead(403);return res.end()}fs.readFile(p,(e,d)=>{if(e){res.writeHead(404);return res.end('Not found')}res.setHeader('Content-Type',types[path.extname(p)]||'application/octet-stream');res.end(d)})}).listen(3002,'0.0.0.0',()=>console.log('Server on 3002'));
+'use strict';
+const http = require('node:http');
+const fs = require('node:fs');
+const path = require('node:path');
+const root = __dirname;
+const port = Number(process.env.PORT || 3000);
+const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.svg': 'image/svg+xml', '.json': 'application/json' };
+http.createServer((req, res) => {
+  let pathname;
+  try { pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname); }
+  catch { res.writeHead(400).end('Bad request'); return; }
+  if (pathname === '/') pathname = '/index.html';
+  const file = path.resolve(root, `.${pathname}`);
+  if (file !== root && !file.startsWith(root + path.sep)) { res.writeHead(403).end('Forbidden'); return; }
+  fs.readFile(file, (error, data) => {
+    if (error) { res.writeHead(error.code === 'ENOENT' ? 404 : 500).end('Not found'); return; }
+    res.writeHead(200, { 'Content-Type': types[path.extname(file).toLowerCase()] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
+    res.end(data);
+  });
+}).listen(port, '0.0.0.0', () => console.log(`Azure Dawn static server listening on ${port}`));

@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#0b0d18" />
+    <meta name="description" content="Duskblade: The Hollow Vigil — a cinematic third-person action game forged with Quaternius 3D assets." />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b0d18'/%3E%3Cpath d='M32 8 54 16v18c0 13-9 21-22 26C19 55 10 47 10 34V16L32 8Z' fill='none' stroke='%23e7ae55' stroke-width='3'/%3E%3Cpath d='M32 16 35 40l-3 8-3-8 3-24Z' fill='%23ffd98b'/%3E%3C/svg%3E" />
+    <title>Duskblade — The Hollow Vigil</title>
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="scene" tabindex="0" aria-label="Duskblade game world"></canvas>
+      <div class="screen-fx" aria-hidden="true">
+        <div class="vignette"></div>
+        <div class="grain"></div>
+        <div id="hurt-flash"></div>
+        <div id="heal-flash"></div>
+      </div>
+
+      <!-- ══════════ LOADING ══════════ -->
+      <section id="loading-screen" class="overlay loading-screen">
+        <div class="load-emblem" aria-hidden="true">
+          <svg viewBox="0 0 120 140" class="emblem-svg">
+            <defs>
+              <linearGradient id="goldGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#ffe7b0" /><stop offset=".5" stop-color="#e7ae55" /><stop offset="1" stop-color="#8b5521" />
+              </linearGradient>
+            </defs>
+            <path d="M60 6 108 22v40c0 34-20 56-48 70C32 118 12 96 12 62V22L60 6Z" fill="none" stroke="url(#goldGrad)" stroke-width="3"/>
+            <path d="M60 19 96 31v31c0 26-15 44-36 55-21-11-36-29-36-55V31L60 19Z" fill="rgba(231,174,85,.08)" stroke="rgba(231,174,85,.35)" stroke-width="1"/>
+            <path d="M61 34 68 86l-7 20-7-20 7-52Z" fill="url(#goldGrad)"/>
+            <path d="M41 82h40l-6 8H47l-6-8Z" fill="url(#goldGrad)"/>
+            <path d="M60 106v18" stroke="url(#goldGrad)" stroke-width="5" stroke-linecap="round"/>
+            <circle cx="60" cy="128" r="4" fill="#ffd98b"/>
+          </svg>
+        </div>
+        <p class="eyebrow">A Quaternius Asset Showcase</p>
+        <h1 class="load-title">DUSKBLADE</h1>
+        <p class="load-sub">THE HOLLOW VIGIL</p>
+        <div class="load-bar"><div id="load-fill"></div></div>
+        <p class="load-status"><span id="load-label">Summoning the vale…</span><span id="load-pct">0%</span></p>
+      </section>
+
+      <!-- ══════════ START SCREEN ══════════ -->
+      <section id="start-screen" class="overlay start-screen hidden">
+        <div class="start-shade"></div>
+        <div class="start-content">
+          <div class="start-top">
+            <div class="farewell-tag"><span class="tag-dot"></span> THE VIGIL BEGINS AT DUSK</div>
+            <h1 class="hero-title" aria-label="Duskblade">
+              <span class="title-main">DUSKBLADE</span>
+              <span class="title-sub">THE HOLLOW VIGIL</span>
+            </h1>
+            <p class="hero-copy">
+              The bell of Duskhollow has fallen silent. From the roots of the old forest, the Hollow King sends his
+              bestiary to claim the last village lights. Take up the ranger's blade, hold the square, and send them
+              back into the dark.
+            </p>
+            <div class="hero-actions">
+              <button id="play-btn" class="btn btn-primary" aria-label="Play">
+                <span class="btn-glow"></span>
+                <span class="btn-icon" aria-hidden="true">⚔</span>
+                <span class="btn-text"><strong>BEGIN THE HUNT</strong><small>Enter the square</small></span>
+                <span class="btn-arrow">→</span>
+              </button>
+              <button id="sound-toggle-start" class="btn btn-ghost" aria-label="Toggle sound">
+                <svg viewBox="0 0 24 24" class="ico"><path d="M4 9v6h4l5 5V4L8 9H4Z" fill="currentColor"/><path class="sound-waves" d="M16 8.5a5 5 0 0 1 0 7M19 6a9 9 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                <span id="start-sound-label">Sound on</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="start-manual">
+            <div class="manual-head"><span class="rule"></span><span>FIELD MANUAL</span><span class="rule"></span></div>
+            <div class="manual-grid">
+              <div class="manual-item"><span class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><span>Move</span></div>
+              <div class="manual-item"><span class="keys"><kbd class="wide">MOUSE</kbd></span><span>Look around</span></div>
+              <div class="manual-item"><span class="keys"><kbd class="wide">LMB</kbd></span><span>3-hit blade combo</span></div>
+              <div class="manual-item"><span class="keys"><kbd class="wide">RMB</kbd></span><span>Heavy rend</span></div>
+              <div class="manual-item"><span class="keys"><kbd class="wide">SPACE</kbd></span><span>Evade roll</span></div>
+              <div class="manual-item"><span class="keys"><kbd>Q</kbd></span><span>Sunburst nova</span></div>
+              <div class="manual-item"><span class="keys"><kbd>E</kbd></span><span>Drink ember flask</span></div>
+              <div class="manual-item"><span class="keys"><kbd>ESC</kbd></span><span>Pause</span></div>
+            </div>
+            <div class="manual-foot">Touch devices: use the joystick and action runes. Drag the right side to look.</div>
+          </div>
+
+          <div class="start-credits">
+            <span>World, creatures &amp; animation by <strong>Quaternius</strong></span>
+            <span class="credit-sep">◆</span>
+            <span>5 waves</span><span class="credit-sep">◆</span><span>1 Hollow King</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ══════════ IN-GAME HUD ══════════ -->
+      <section id="hud" class="hud hidden" aria-label="Game HUD">
+        <div class="hud-top">
+          <div class="brand-mini">
+            <svg viewBox="0 0 120 140" class="brand-crest" aria-hidden="true">
+              <path d="M60 6 108 22v40c0 34-20 56-48 70C32 118 12 96 12 62V22L60 6Z" fill="rgba(12,14,26,.65)" stroke="#e7ae55" stroke-width="4"/>
+              <path d="M61 30 69 88l-8 24-8-24 8-58Z" fill="#f6cb7c"/>
+              <path d="M38 84h44l-7 9H45l-7-9Z" fill="#f6cb7c"/>
+            </svg>
+            <div><small>THE HOLLOW VIGIL</small><strong>DUSKBLADE</strong></div>
+          </div>
+
+          <div class="wave-panel">
+            <div class="wave-title-row">
+              <span id="wave-num" class="wave-num">WAVE I</span>
+              <span class="wave-dot">◆</span>
+              <span id="wave-name" class="wave-name">ASH ON THE WIND</span>
+            </div>
+            <div class="wave-track"><div id="wave-fill"></div></div>
+            <div class="wave-meta"><span id="enemy-count">6 FOES REMAIN</span><span id="wave-timer">00:00</span></div>
+          </div>
+
+          <div class="hud-right">
+            <div class="score-box">
+              <small>SCORE</small>
+              <strong id="score">0</strong>
+              <span id="combo-badge" class="combo-badge hidden"><b id="combo-count">2</b> HIT COMBO</span>
+            </div>
+            <button id="pause-btn" class="icon-btn" aria-label="Pause game">
+              <svg viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z" fill="currentColor"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div id="boss-bar" class="boss-bar hidden">
+          <div class="boss-heading"><span class="boss-skull">☠</span><span id="boss-name">GROM, THE HOLLOW KING</span><span class="boss-skull">☠</span></div>
+          <div class="boss-track">
+            <div id="boss-chip" class="boss-chip"></div>
+            <div id="boss-fill" class="boss-fill"></div>
+            <div class="boss-shine"></div>
+          </div>
+          <div class="boss-sub">SOVEREIGN OF THE HIDDEN ROOT</div>
+        </div>
+
+        <div class="hud-bottom">
+          <div class="vitals">
+            <div class="portrait-frame">
+              <div class="portrait-rune">R</div>
+              <span class="portrait-ring"></span>
+            </div>
+            <div class="vital-bars">
+              <div class="vital-head"><span class="vital-name">RANGER OF THE VIGIL</span><span id="hp-text" class="vital-value">100 / 100</span></div>
+              <div class="bar hp-bar">
+                <div id="hp-fill" class="bar-fill"></div>
+                <div class="bar-gloss"></div>
+                <div class="bar-ticks"></div>
+              </div>
+              <div class="resolve-row">
+                <div class="bar resolve-bar"><div id="resolve-fill" class="bar-fill"></div></div>
+                <span id="resolve-text" class="resolve-label">RESOLVE 50 / 100</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="ability-bar" id="ability-bar">
+            <button class="ability" data-action="attack" aria-label="Slash (left click)">
+              <span class="ab-key">LMB</span>
+              <span class="ab-icon"><svg viewBox="0 0 24 24"><path d="M20 4 9.5 14.5M20 4l-4.5.5M20 4l-.5 4.5M9.5 14.5 5 19M7 16l3 3M4 20l2-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="m15 7 2 2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>
+              <span class="ab-name">Slash</span>
+            </button>
+            <button class="ability" data-action="heavy" aria-label="Heavy rend (right click)">
+              <span class="ab-key">RMB</span>
+              <span class="ab-icon"><svg viewBox="0 0 24 24"><path d="M5 19 19 5M13 5h6v6M5 19l3-1M5 19l1-3M8 11l5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+              <span class="ab-name">Rend</span>
+            </button>
+            <button class="ability" id="ab-dodge" data-action="dodge" aria-label="Dodge roll (Space)">
+              <span class="ab-key">SPACE</span>
+              <span class="ab-icon"><svg viewBox="0 0 24 24"><path d="M4 12c3-5 8-7 14-6l-3-3h6v6l-3-2c-5-1-8 1-10 5M20 12c-3 5-8 7-14 6l3 3H3v-6l3 2c5 1 8-1 10-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+              <span class="ab-name">Evade</span>
+              <span class="ab-cd" id="cd-dodge"></span>
+            </button>
+            <button class="ability ablaze" id="ab-nova" data-action="nova" aria-label="Sunburst nova (Q)">
+              <span class="ab-key">Q</span>
+              <span class="ab-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>
+              <span class="ab-name">Sunburst</span>
+              <span class="ab-cd" id="cd-nova"></span>
+            </button>
+            <button class="ability" id="ab-heal" data-action="heal" aria-label="Ember flask (E)">
+              <span class="ab-key">E</span>
+              <span class="ab-icon"><svg viewBox="0 0 24 24"><path d="M10 3h4v3l3 5v7a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2v-7l3-5V3ZM7 13h10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+              <span class="ab-name">Flask</span>
+              <span class="ab-count" id="flask-count">3</span>
+              <span class="ab-cd" id="cd-heal"></span>
+            </button>
+          </div>
+        </div>
+
+        <div class="hint-line" id="hint-line">Press <kbd>ESC</kbd> to pause · <kbd>1</kbd>–<kbd>3</kbd> pick a boon</div>
+      </section>
+
+      <!-- floating combat text & projected enemy health -->
+      <div id="world-ui" class="world-ui" aria-hidden="true"></div>
+      <div id="banner" class="banner" aria-live="polite">
+        <div class="banner-rule"></div>
+        <div id="banner-eyebrow" class="banner-eyebrow">WAVE I</div>
+        <div id="banner-title" class="banner-title">ASH ON THE WIND</div>
+        <div id="banner-sub" class="banner-sub">They come with the embers.</div>
+        <div class="banner-rule"></div>
+      </div>
+      <div id="toast" class="toast"></div>
+
+      <!-- ══════════ UPGRADE MODAL ══════════ -->
+      <section id="upgrade-screen" class="overlay modal-screen hidden">
+        <div class="modal-panel upgrade-panel">
+          <div class="modal-kicker">THE VIGIL HOLDS</div>
+          <h2 class="modal-title">CHOOSE YOUR <em>BOON</em></h2>
+          <p class="modal-copy" id="upgrade-copy">The fire catches its breath. Claim a gift before the next wave breaks.</p>
+          <div id="upgrade-cards" class="cards"></div>
+          <p class="modal-foot">Press <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> or click a card</p>
+        </div>
+      </section>
+
+      <!-- ══════════ PAUSE ══════════ -->
+      <section id="pause-screen" class="overlay modal-screen hidden">
+        <div class="modal-panel pause-panel">
+          <div class="modal-kicker">THE VIGIL WAITS</div>
+          <h2 class="modal-title">PAUSED</h2>
+          <p class="modal-copy">The embers hang frozen in the air.</p>
+          <div class="pause-actions">
+            <button id="resume-btn" class="btn btn-primary btn-compact"><span class="btn-text"><strong>RESUME THE HUNT</strong></span></button>
+            <button id="restart-btn" class="btn btn-outline">Restart run</button>
+            <button id="quit-btn" class="btn btn-outline">Return to title</button>
+          </div>
+          <div class="pause-keys">
+            <span><kbd>WASD</kbd> Move</span><span><kbd>MOUSE</kbd> Look</span><span><kbd>LMB</kbd> Slash</span><span><kbd>RMB</kbd> Rend</span><span><kbd>SPACE</kbd> Evade</span><span><kbd>Q</kbd> Sunburst</span><span><kbd>E</kbd> Flask</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ══════════ END SCREEN ══════════ -->
+      <section id="end-screen" class="overlay modal-screen end-screen hidden">
+        <div class="modal-panel end-panel">
+          <div id="end-kicker" class="modal-kicker">THE NIGHT IS OVER</div>
+          <h2 id="end-title" class="modal-title end-title">DAWN BREAKS</h2>
+          <p id="end-copy" class="modal-copy">The Hollow King falls. For the first time in an age, Duskhollow hears its bell ring.</p>
+          <div class="end-stats">
+            <div class="stat"><small>WAVES CLEARED</small><strong id="stat-waves">5 / 5</strong></div>
+            <div class="stat"><small>FOES SLAIN</small><strong id="stat-kills">42</strong></div>
+            <div class="stat"><small>BEST COMBO</small><strong id="stat-combo">18</strong></div>
+            <div class="stat"><small>FINAL SCORE</small><strong id="stat-score">12,450</strong></div>
+            <div class="stat"><small>TIME</small><strong id="stat-time">04:32</strong></div>
+          </div>
+          <div id="highscore-note" class="highscore-note hidden">✦ NEW HIGH SCORE ✦</div>
+          <div class="end-actions">
+            <button id="again-btn" class="btn btn-primary btn-compact"><span class="btn-text"><strong>RISE AGAIN</strong></span></button>
+            <button id="title-btn" class="btn btn-outline">Return to title</button>
+          </div>
+          <p class="end-credit">Inspired by the low-poly worlds of Quaternius · <span id="end-highscore">Best: 0</span></p>
+        </div>
+      </section>
+
+      <!-- ══════════ TOUCH CONTROLS ══════════ -->
+      <section id="touch-controls" class="touch-controls hidden" aria-label="Touch controls">
+        <div class="joy-zone" id="joy-zone"><div class="joy-ring"></div><div class="joy-knob" id="joy-knob"></div></div>
+        <div class="touch-actions">
+          <button class="tbtn tbtn-nova" data-action="nova" aria-label="Sunburst nova">☀<span>Q</span></button>
+          <button class="tbtn tbtn-heal" data-action="heal" aria-label="Ember flask">✚<span>3</span></button>
+          <button class="tbtn tbtn-dodge" data-action="dodge" aria-label="Evade">➤<span>ROLL</span></button>
+          <button class="tbtn tbtn-heavy" data-action="heavy" aria-label="Heavy rend">✦<span>REND</span></button>
+          <button class="tbtn tbtn-attack" data-action="attack" aria-label="Slash">⚔<span>SLASH</span></button>
+        </div>
+      </section>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

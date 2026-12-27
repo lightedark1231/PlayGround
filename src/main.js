@@ -100,8 +100,10 @@ const ui = {
   againBtn: $('again-btn'),
   titleBtn: $('title-btn'),
   touch: $('touch-controls'),
-  joyZone: $('joy-zone'),
-  joyKnob: $('joy-knob'),
+  dpad: $('dpad'),
+  touchFlaskCount: $('touch-flask-count'),
+  apkMeta: $('apk-meta'),
+  apkDownload: $('apk-download'),
   hurtFlash: $('hurt-flash'),
   healFlash: $('heal-flash'),
 };
@@ -1864,7 +1866,7 @@ const LIGHT_CHAIN = [
   { clip: 'Sword_Regular_C', dur: 0.74, hit: 0.28, range: 3.8, arc: 3.4, dmg: 1.7, kb: 8.5, lunge: 3.3, hitstop: 0.07 },
 ];
 const keys = new Set();
-const joy = { active: false, id: null, x: 0, y: 0, cx: 0, cy: 0 };
+const dpad = { active: false, id: null, x: 0, y: 0 };
 
 function acquireAim(maxDist, maxAngle) {
   const p = player;
@@ -1994,7 +1996,7 @@ function getMoveVector() {
   if (keys.has('KeyS') || keys.has('ArrowDown')) y -= 1;
   if (keys.has('KeyD') || keys.has('ArrowRight')) x += 1;
   if (keys.has('KeyA') || keys.has('ArrowLeft')) x -= 1;
-  if (joy.active) { x += joy.x; y += joy.y; }
+  if (dpad.active) { x += dpad.x; y += dpad.y; }
   const len = Math.hypot(x, y);
   if (len > 1) { x /= len; y /= len; }
   return { x, y, len: Math.min(1, len) };
@@ -3132,12 +3134,12 @@ function updateSimulation(dt) {
    HUD
    ═══════════════════════════════════════════════════════════════════════════ */
 const touchBtns = {
-  nova: document.querySelector('.tbtn-nova'),
-  heal: document.querySelector('.tbtn-heal'),
-  dodge: document.querySelector('.tbtn-dodge'),
-  heavy: document.querySelector('.tbtn-heavy'),
-  attack: document.querySelector('.tbtn-attack'),
-  healCount: document.querySelector('.tbtn-heal span'),
+  nova: document.querySelector('.ps-face[data-action="nova"]'),
+  heal: document.querySelector('.ps-l1'),
+  dodge: document.querySelector('.ps-face[data-action="dodge"]'),
+  heavy: document.querySelector('.ps-face[data-action="heavy"]'),
+  attack: document.querySelector('.ps-face[data-action="attack"]'),
+  pause: document.querySelector('.ps-r1'),
 };
 const hudCache = { combo: -1, score: '', timer: '', waveFill: -1, enemies: '', hp: '', flask: -1 };
 function setText(el, key, value) {
@@ -3198,10 +3200,10 @@ function renderHud() {
   if (hudCache.flask !== p.flasks) {
     hudCache.flask = p.flasks;
     ui.flaskCount.textContent = String(p.flasks);
-    if (touchBtns.healCount) touchBtns.healCount.textContent = String(p.flasks);
+    if (ui.touchFlaskCount) ui.touchFlaskCount.textContent = String(p.flasks);
   }
   if (waveIndex === 0 && run.time > 11) ui.hint.classList.add('fade');
-  // touch buttons
+  // touch pad: PS-style face buttons + L1 flask shoulder
   if (touchBtns.nova) {
     touchBtns.nova.classList.toggle('ready', novaReady);
     touchBtns.nova.classList.toggle('cooling', !novaReady);
@@ -3340,11 +3342,10 @@ const inGameStates = () => state === 'playing' || state === 'transition' || stat
 
 function clearInputState() {
   keys.clear();
-  joy.active = false; joy.id = null; joy.x = 0; joy.y = 0;
-  if (ui.joyKnob) ui.joyKnob.style.transform = '';
+  resetDpad();
   dragMouse.active = false;
   lookDrag.id = null;
-  document.querySelectorAll('.tbtn.pressed').forEach((b) => b.classList.remove('pressed'));
+  document.querySelectorAll('.ps-face.pressed, .ps-shoulder.pressed').forEach((b) => b.classList.remove('pressed'));
 }
 function updateTouchModeVisuals() {
   ui.app.classList.toggle('touch-mode', touchMode);
@@ -3358,21 +3359,30 @@ function enableTouchMode() {
   updateTouchModeVisuals();
   if (inGameStates()) ui.touch.classList.remove('hidden');
 }
-function touchQuery(sel) { return document.querySelector(sel); }
-function setJoyKnob(dx, dy) { if (ui.joyKnob) ui.joyKnob.style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)`; }
-function updateJoyFromEvent(e) {
-  const rect = ui.joyZone.getBoundingClientRect();
-  const max = rect.width * 0.34;
-  let dx = e.clientX - joy.cx, dy = e.clientY - joy.cy;
-  const len = Math.hypot(dx, dy);
-  if (len > max) { dx = (dx / len) * max; dy = (dy / len) * max; }
-  joy.x = dx / max;
-  joy.y = -dy / max;
-  setJoyKnob(dx, dy);
+function highlightDpad() {
+  if (!ui.dpad) return;
+  ui.dpad.querySelectorAll('.dpad-btn').forEach((b) => {
+    const dir = b.dataset.dir;
+    const on = (dir === 'up' && dpad.y > 0.3) || (dir === 'down' && dpad.y < -0.3) || (dir === 'left' && dpad.x < -0.3) || (dir === 'right' && dpad.x > 0.3);
+    b.classList.toggle('active', on);
+  });
 }
-function resetJoy() {
-  joy.active = false; joy.id = null; joy.x = 0; joy.y = 0;
-  setJoyKnob(0, 0);
+function updateDpadFromEvent(e) {
+  const rect = ui.dpad.getBoundingClientRect();
+  const dx = e.clientX - (rect.left + rect.width / 2);
+  const dy = e.clientY - (rect.top + rect.height / 2);
+  const len = Math.hypot(dx, dy);
+  if (len < rect.width * 0.085) { dpad.x = 0; dpad.y = 0; highlightDpad(); return; }
+  // Snap to eight digital directions so any D-pad press moves at full speed.
+  const octant = Math.round(Math.atan2(-dy, dx) / (Math.PI / 4));
+  const angle = octant * (Math.PI / 4);
+  dpad.x = Math.abs(Math.cos(angle)) < 0.01 ? 0 : Math.cos(angle);
+  dpad.y = Math.abs(Math.sin(angle)) < 0.01 ? 0 : Math.sin(angle);
+  highlightDpad();
+}
+function resetDpad() {
+  dpad.active = false; dpad.id = null; dpad.x = 0; dpad.y = 0;
+  highlightDpad();
 }
 function enableLookOnCanvas(e) {
   if (e.pointerType !== 'touch' || state !== 'playing') return;
@@ -3386,25 +3396,23 @@ function enableLookOnCanvas(e) {
 ui.canvas.addEventListener('pointerdown', (e) => {
   if (e.pointerType === 'touch') { lastTouchAt = performance.now(); enableLookOnCanvas(e); }
 });
-ui.joyZone.addEventListener('pointerdown', (e) => {
+ui.dpad.addEventListener('pointerdown', (e) => {
   e.preventDefault();
   e.stopPropagation();
   lastTouchAt = performance.now();
+  if (!touchMode) enableTouchMode();
   if (state !== 'playing') return;
-  if (joy.active) return;
-  joy.active = true;
-  joy.id = e.pointerId;
-  const rect = ui.joyZone.getBoundingClientRect();
-  joy.cx = rect.left + rect.width / 2;
-  joy.cy = rect.top + rect.height / 2;
-  try { ui.joyZone.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
-  updateJoyFromEvent(e);
+  if (dpad.active) return;
+  dpad.active = true;
+  dpad.id = e.pointerId;
+  try { ui.dpad.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+  updateDpadFromEvent(e);
 });
 window.addEventListener('pointermove', (e) => {
   if (e.pointerType === 'touch') lastTouchAt = performance.now();
-  if (joy.active && e.pointerId === joy.id) {
+  if (dpad.active && e.pointerId === dpad.id) {
     e.preventDefault();
-    updateJoyFromEvent(e);
+    updateDpadFromEvent(e);
   }
   if (lookDrag.id === e.pointerId) {
     const dx = e.clientX - lookDrag.x, dy = e.clientY - lookDrag.y;
@@ -3416,7 +3424,7 @@ window.addEventListener('pointermove', (e) => {
   }
 }, { passive: false });
 function endTouchPointer(e) {
-  if (joy.active && e.pointerId === joy.id) resetJoy();
+  if (dpad.active && e.pointerId === dpad.id) resetDpad();
   if (lookDrag.id === e.pointerId) lookDrag.id = null;
 }
 window.addEventListener('pointerup', endTouchPointer);
@@ -3429,15 +3437,18 @@ window.addEventListener('pointerdown', (e) => {
 }, true);
 
 ui.touch.addEventListener('pointerdown', (e) => {
-  const btn = e.target.closest('.tbtn');
+  const btn = e.target.closest('.ps-face, .ps-shoulder');
   if (!btn) return;
   e.preventDefault();
   e.stopPropagation();
   lastTouchAt = performance.now();
+  if (!touchMode) enableTouchMode();
   btn.classList.add('pressed');
-  handleAction(btn.dataset.action);
+  const action = btn.dataset.action;
+  if (action === 'pause') { togglePause(); }
+  else handleAction(action);
 });
-const clearPressed = () => document.querySelectorAll('.tbtn.pressed').forEach((b) => b.classList.remove('pressed'));
+const clearPressed = () => document.querySelectorAll('.ps-face.pressed, .ps-shoulder.pressed').forEach((b) => b.classList.remove('pressed'));
 window.addEventListener('pointerup', clearPressed);
 window.addEventListener('pointercancel', clearPressed);
 ui.abilityBar.addEventListener('click', (e) => {
@@ -3779,6 +3790,7 @@ window.__duskblade = {
   get boons() { return { ...boons }; },
   get boonChoices() { return boonChoices.map((b) => b.id); },
   get touchMode() { return touchMode; },
+  get dpad() { return { active: dpad.active, x: dpad.x, y: dpad.y }; },
   get pointerLocked() { return pointerLocked; },
   get camera() { return { yaw: +cam.yaw.toFixed(2), pitch: +cam.pitch.toFixed(2), dist: +cam.dist.toFixed(2) }; },
   get renderInfo() {
@@ -3830,5 +3842,11 @@ window.__duskblade = {
     snapCamera();
   },
 };
+
+// Populate the APK download label from the build manifest (public/downloads/apk.json).
+fetch('./downloads/apk.json', { cache: 'no-store' })
+  .then((r) => (r.ok ? r.json() : null))
+  .then((info) => { if (info && info.sizeLabel && ui.apkMeta) ui.apkMeta.textContent = `Android · ${info.sizeLabel}`; })
+  .catch(() => {});
 
 boot();

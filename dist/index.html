@@ -5,9 +5,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
     <meta name="theme-color" content="#0b0d18" />
     <meta name="description" content="Duskblade: The Hollow Vigil — a cinematic third-person action game forged with Quaternius 3D assets." />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b0d18'/%3E%3Cpath d='M32 8 54 16v18c0 13-9 21-22 26C19 55 10 47 10 34V16L32 8Z' fill='none' stroke='%23e7ae55' stroke-width='3'/%3E%3Cpath d='M32 16 35 40l-3 8-3-8 3-24Z' fill='%23ffd98b'/%3E%3C/svg%3E" />
     <title>Duskblade — The Hollow Vigil</title>
-    <script type="module" crossorigin src="./assets/index-3jgjj9d9.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-GnodoRgS.css">
+    <script>
+      // Inside the packaged Android app the APK download link is hidden.
+      if (window.DuskbladeApp || /DuskbladeAndroid/i.test(navigator.userAgent)) document.documentElement.classList.add('in-app');
+    </script>
+    <script type="module" crossorigin src="./assets/index-FRFSjqLv.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/three-Bq6kuMwe.js">
+    <link rel="stylesheet" crossorigin href="./assets/index-CbK1guKc.css">
   </head>
   <body>
     <div id="app">
@@ -59,9 +65,9 @@
               back into the dark.
             </p>
             <div class="hero-actions">
-              <button id="play-btn" class="btn btn-primary">
+              <button id="play-btn" class="btn btn-primary" aria-label="Play">
                 <span class="btn-glow"></span>
-                <span class="btn-icon">⚔</span>
+                <span class="btn-icon" aria-hidden="true">⚔</span>
                 <span class="btn-text"><strong>BEGIN THE HUNT</strong><small>Enter the square</small></span>
                 <span class="btn-arrow">→</span>
               </button>
@@ -69,6 +75,10 @@
                 <svg viewBox="0 0 24 24" class="ico"><path d="M4 9v6h4l5 5V4L8 9H4Z" fill="currentColor"/><path class="sound-waves" d="M16 8.5a5 5 0 0 1 0 7M19 6a9 9 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
                 <span id="start-sound-label">Sound on</span>
               </button>
+              <a id="apk-download" class="btn btn-apk" href="./downloads/duskblade.apk" download="Duskblade-HollowVigil.apk" aria-label="Download Duskblade for Android (APK)">
+                <svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><path d="M12 3v12m0 0 4.5-4.5M12 15 7.5 10.5M5 20h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <span class="btn-text"><strong>GET THE APK</strong><small id="apk-meta">Android install</small></span>
+              </a>
             </div>
           </div>
 
@@ -84,7 +94,7 @@
               <div class="manual-item"><span class="keys"><kbd>E</kbd></span><span>Drink ember flask</span></div>
               <div class="manual-item"><span class="keys"><kbd>ESC</kbd></span><span>Pause</span></div>
             </div>
-            <div class="manual-foot">Touch devices: use the joystick and action runes. Drag the right side to look.</div>
+            <div class="manual-foot">Touch: D-pad to move · drag the world to look · ✕ slash · △ rend · □ evade · ○ sunburst · L1 flask.</div>
           </div>
 
           <div class="start-credits">
@@ -187,6 +197,7 @@
               <span class="ab-icon"><svg viewBox="0 0 24 24"><path d="M10 3h4v3l3 5v7a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2v-7l3-5V3ZM7 13h10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
               <span class="ab-name">Flask</span>
               <span class="ab-count" id="flask-count">3</span>
+              <span class="ab-cd" id="cd-heal"></span>
             </button>
           </div>
         </div>
@@ -255,15 +266,46 @@
         </div>
       </section>
 
-      <!-- ══════════ TOUCH CONTROLS ══════════ -->
+      <!-- ══════════ PLAYSTATION-STYLE TOUCH CONTROLS ══════════ -->
       <section id="touch-controls" class="touch-controls hidden" aria-label="Touch controls">
-        <div class="joy-zone" id="joy-zone"><div class="joy-ring"></div><div class="joy-knob" id="joy-knob"></div></div>
-        <div class="touch-actions">
-          <button class="tbtn tbtn-nova" data-action="nova" aria-label="Sunburst nova">☀<span>Q</span></button>
-          <button class="tbtn tbtn-heal" data-action="heal" aria-label="Ember flask">✚<span>3</span></button>
-          <button class="tbtn tbtn-dodge" data-action="dodge" aria-label="Evade">➤<span>ROLL</span></button>
-          <button class="tbtn tbtn-heavy" data-action="heavy" aria-label="Heavy rend">✦<span>REND</span></button>
-          <button class="tbtn tbtn-attack" data-action="attack" aria-label="Slash">⚔<span>SLASH</span></button>
+        <div class="pad-cluster pad-left">
+          <button class="ps-shoulder ps-l1" data-action="heal" aria-label="Ember flask (L1)">
+            <span class="ps-sh-key">L1</span>
+            <svg viewBox="0 0 24 24" class="ps-sh-ico" aria-hidden="true"><path d="M10 3h4v3l3 5v7a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2v-7l3-5V3ZM7 13h10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span class="ps-badge" id="touch-flask-count">3</span>
+          </button>
+          <div class="dpad" id="dpad" role="group" aria-label="Move pad">
+            <button class="dpad-btn dpad-up" data-dir="up" aria-label="Move forward" tabindex="-1"><i></i></button>
+            <button class="dpad-btn dpad-left" data-dir="left" aria-label="Move left" tabindex="-1"><i></i></button>
+            <span class="dpad-hub" aria-hidden="true"></span>
+            <button class="dpad-btn dpad-right" data-dir="right" aria-label="Move right" tabindex="-1"><i></i></button>
+            <button class="dpad-btn dpad-down" data-dir="down" aria-label="Move back" tabindex="-1"><i></i></button>
+          </div>
+        </div>
+
+        <div class="pad-cluster pad-right">
+          <button class="ps-shoulder ps-r1" data-action="pause" aria-label="Pause game (R1)">
+            <span class="ps-sh-key">R1</span>
+            <svg viewBox="0 0 24 24" class="ps-sh-ico" aria-hidden="true"><path d="M8 5h3v14H8zM13 5h3v14h-3z" fill="currentColor"/></svg>
+          </button>
+          <div class="face-pad" id="face-pad" role="group" aria-label="Action buttons">
+            <button class="ps-face face-tri" data-action="heavy" aria-label="Heavy rend (Triangle)">
+              <svg viewBox="0 0 24 24" class="ps-glyph" aria-hidden="true"><path d="M12 4.5 20.5 19h-17L12 4.5Z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/></svg>
+              <span class="ps-label">REND</span>
+            </button>
+            <button class="ps-face face-squ" data-action="dodge" aria-label="Evade roll (Square)">
+              <svg viewBox="0 0 24 24" class="ps-glyph" aria-hidden="true"><rect x="4.5" y="4.5" width="15" height="15" rx="1.6" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>
+              <span class="ps-label">EVADE</span>
+            </button>
+            <button class="ps-face face-cir" data-action="nova" aria-label="Sunburst nova (Circle)">
+              <svg viewBox="0 0 24 24" class="ps-glyph" aria-hidden="true"><circle cx="12" cy="12" r="7.6" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>
+              <span class="ps-label">NOVA</span>
+            </button>
+            <button class="ps-face face-cross" data-action="attack" aria-label="Slash combo (Cross)">
+              <svg viewBox="0 0 24 24" class="ps-glyph" aria-hidden="true"><path d="m5.5 5.5 13 13m0-13-13 13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
+              <span class="ps-label">SLASH</span>
+            </button>
+          </div>
         </div>
       </section>
     </div>

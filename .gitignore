@@ -16,3 +16,6 @@ screenshots/
 .opencode-web/
 
 node_modules/
+
+# Android build staging (the signed APK is published to public/downloads/)
+android/.build/
